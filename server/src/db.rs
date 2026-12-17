@@ -1,5 +1,5 @@
 // server/src/db.rs
-use rusqlite::{Connection, Result};
+use rusqlite::Connection;
 use std::sync::Mutex;
 use std::sync::OnceLock;
 
@@ -40,12 +40,17 @@ pub fn init() {
             created_at INTEGER
         );
     ").expect("schema");
-    // создать админа по умолчанию
-    let hash = crate::auth::hash_password("admin");
-    let _ = conn.execute(
-        "INSERT OR IGNORE INTO users (username, password_hash, created_at) VALUES (?1, ?2, strftime('%s','now'))",
-        ["admin", &hash],
-    );
+
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0)).unwrap_or(0);
+    if count == 0 {
+        let pw = std::env::var("WEBRAT_ADMIN_PW").unwrap_or_else(|_| "admin".to_string());
+        let hash = crate::auth::hash_password(&pw);
+        let _ = conn.execute(
+            "INSERT INTO users (username, password_hash, created_at) VALUES (?1, ?2, strftime('%s','now'))",
+            ["admin", &hash],
+        );
+        println!("[db] created admin user, password: {pw}");
+    }
     DB.set(Mutex::new(conn)).ok();
 }
 
