@@ -25,7 +25,6 @@ async fn main() {
         .route("/build", get(build::build_page))
         .route("/build/compile", post(build::compile))
         .nest_service("/panel", ServeDir::new("panel"))
-        .fallback_service(ServeDir::new("panel"))
         .with_state(api::AppState::new());
 
     let addr = SocketAddr::from(([0, 0, 0, 0], 8080));
